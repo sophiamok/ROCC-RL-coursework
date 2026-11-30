@@ -1,0 +1,66 @@
+{
+  "run_id": "heuristic_code_as_coded_sig005_hyst001_seed4",
+  "experiment": "bang-bang threshold controller (the policy of Fig 2D)",
+  "controller": "threshold",
+  "hysteresis": 0.01,
+  "parameter_set": "code",
+  "yields_auxotrophic": [
+    480000.0,
+    480000.0
+  ],
+  "yields_carbon": [
+    520000.0,
+    520000.0
+  ],
+  "reward_implementation": "as_coded",
+  "noise": {
+    "model": "multiplicative_gaussian",
+    "sigma": 0.05,
+    "applied_to": "observed_populations",
+    "clip_at_zero": true,
+    "reward_source": "true_state"
+  },
+  "seed": 4,
+  "steps": 288,
+  "sampling_minutes": 5.0,
+  "targets_1e6": [
+    20000.0,
+    30000.0
+  ],
+  "param_file": "ROCC/chemostat_env/parameter_files/double_aux.yaml",
+  "python": "3.13.18",
+  "numpy": "2.5.3",
+  "seconds": 0.92,
+  "return": 26.901505819105644,
+  "reward_per_step": 0.09340800631633904,
+  "max_return": 28.8,
+  "mean_populations_1e6": [
+    19992.14918677471,
+    29565.081621593232
+  ],
+  "final_populations_1e6": [
+    20018.497720221334,
+    29201.386861703653
+  ],
+  "mean_offset_percent": [
+    -0.039254066126437885,
+    -1.4497279280225757
+  ],
+  "mean_abs_offset_percent": 3.195365304835083,
+  "action_switching_rate": [
+    0.40418118466898956,
+    0.5121951219512195
+  ],
+  "steps_within_5pc": 174,
+  "fraction_within_5pc": 0.6041666666666666,
+  "time_to_target_steps": 0,
+  "washed_out": false,
+  "steps_completed": 288,
+  "git_commit": "399759a07bc276f7336e829eb801e46a478ffe90",
+  "git_dirty": false,
+  "git_branch": "coursework",
+  "git_patch_file": null,
+  "git_patch_sha256": null,
+  "git_commit_actual": "399759a07bc276f7336e829eb801e46a478ffe90",
+  "provenance_note": "git_commit is HEAD at run time. The Colab workflow commits after the script exits, so if the code was not committed first this is the parent of the commit containing the code that ran. git_commit_actual, written by scripts/stamp_commit.py after the results commit, is authoritative when present."
+}
