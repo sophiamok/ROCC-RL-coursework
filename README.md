@@ -64,8 +64,9 @@ in this repository.** I confirm that the submitted work is my own.
 
 ### Collaboration
 
-<!-- TODO: name anyone you discussed the project with, what was shared, and what each of
-you did independently, as the brief requires. Delete this section if there was nobody. -->
+This project was carried out individually. I did not discuss it with other students, and
+no part of the coursework task, experiments, analysis or written material was shared with
+or taken from anyone else.
 
 ---
 
