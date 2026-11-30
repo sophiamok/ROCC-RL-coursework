@@ -1,0 +1,82 @@
+{
+  "run_id": "fig4_online_seed1",
+  "experiment": "online NFQ (Algorithm 3), Fig 4 + S5",
+  "seed": 1,
+  "n_envs": 5,
+  "sampling_minutes": 5,
+  "train_minutes": 1440,
+  "train_steps": 288,
+  "hold_minutes": 310,
+  "hold_steps": 62,
+  "update_every_steps": 10,
+  "n_updates": 29,
+  "discount_gamma": 0.9,
+  "layer_sizes": [
+    2,
+    20,
+    20,
+    4
+  ],
+  "param_file": "ROCC/chemostat_env/parameter_files/double_aux.yaml",
+  "yields_auxotrophic": [
+    480000.0,
+    480000.0
+  ],
+  "yields_carbon": [
+    520000.0,
+    520000.0
+  ],
+  "targets_cells_per_L": [
+    20000000000.0,
+    30000000000.0
+  ],
+  "max_reward_per_step": 0.1,
+  "chunks_terminated_early_per_env": [
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "mean_reward_per_step_final_update": 0.09120872546578647,
+  "mean_reward_per_step_hold": 0.09091294590598664,
+  "sd_reward_per_step_hold": 0.0013261793082614687,
+  "mean_final_populations_1e9": [
+    [
+      18.775,
+      28.815
+    ],
+    [
+      19.285,
+      29.26
+    ],
+    [
+      18.884,
+      28.757
+    ],
+    [
+      18.851,
+      28.776
+    ],
+    [
+      18.975,
+      28.823
+    ]
+  ],
+  "train_seconds": 2144.1,
+  "hold_seconds": 3.2,
+  "total_seconds": 2147.2,
+  "python": "3.7.12",
+  "tensorflow": "1.13.1",
+  "numpy": "1.16.6",
+  "platform": "Linux-6.6.159+-x86_64-with-debian-trixie-sid",
+  "cpu": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "cpu_count": 2,
+  "git_commit": "7ec4d2d0d8d07be7684dbc87d7e01efe70a80f81",
+  "git_dirty": false,
+  "git_branch": "coursework",
+  "git_patch_file": null,
+  "git_patch_sha256": null,
+  "git_commit_actual": "7ec4d2d0d8d07be7684dbc87d7e01efe70a80f81",
+  "provenance_note": "git_commit is HEAD at run time. The Colab workflow commits after the script exits, so if the code was not committed first this is the parent of the commit containing the code that ran. git_commit_actual, written by scripts/stamp_commit.py after the results commit, is authoritative when present."
+}
