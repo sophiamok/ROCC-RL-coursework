@@ -22,7 +22,6 @@ import json
 import os
 import platform
 import random
-import subprocess
 import sys
 import time
 
@@ -32,27 +31,12 @@ import tensorflow as tf
 from ROCC import ChemostatEnv, KerasFittedQAgent, reward_func
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(REPO, 'scripts'))
+import provenance
 DEFAULT_PARAMS = os.path.join('ROCC', 'chemostat_env', 'parameter_files', 'double_aux.yaml')
 
 ONE_MIN = 0.016666666667
 POP_SCALING = 100000
-
-
-def git_commit():
-    try:
-        return subprocess.check_output(
-            ['git', '-C', REPO, 'rev-parse', 'HEAD']).decode().strip()
-    except Exception:
-        return 'unknown'
-
-
-def git_dirty_tracked():
-    try:
-        out = subprocess.check_output(
-            ['git', '-C', REPO, 'status', '--porcelain', '--untracked-files=no'])
-        return bool(out.strip())
-    except Exception:
-        return None
 
 
 def cpu_model():
@@ -79,7 +63,13 @@ def main():
                     help='timesteps between value-function updates (Algorithm 3)')
     ap.add_argument('--params', default=DEFAULT_PARAMS)
     ap.add_argument('--out', default=os.path.join(REPO, 'results', 'raw'))
+    ap.add_argument('--allow-dirty', action='store_true',
+                    help='run with uncommitted code; writes code.patch to the '
+                         'run directory so the exact state stays recoverable')
     args = ap.parse_args()
+
+    # Fail in seconds rather than after forty minutes of compute.
+    provenance.require_clean(REPO, allow_dirty=args.allow_dirty)
 
     param_file = args.params if os.path.isabs(args.params) else os.path.join(REPO, args.params)
     if not os.path.exists(param_file):
@@ -204,8 +194,6 @@ def main():
         'train_seconds': round(train_seconds, 1),
         'hold_seconds': round(hold_seconds, 1),
         'total_seconds': round(total_seconds, 1),
-        'git_commit': git_commit(),
-        'git_dirty': git_dirty_tracked(),
         'python': sys.version.split()[0],
         'tensorflow': tf.__version__,
         'numpy': np.__version__,
@@ -213,6 +201,8 @@ def main():
         'cpu': cpu_model(),
         'cpu_count': os.cpu_count(),
     }
+    config.update(provenance.capture(REPO, out_dir, allow_dirty=args.allow_dirty))
+
     with open(os.path.join(out_dir, 'config.json'), 'w') as f:
         json.dump(config, f, indent=2)
 
