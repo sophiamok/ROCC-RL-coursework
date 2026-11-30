@@ -66,7 +66,7 @@ def main():
     if not paths:
         raise SystemExit('no config.json under {}'.format(args.results))
 
-    resolved, skipped = {}, []
+    resolved, skipped, exempt = {}, [], set()
 
     for path in paths:
         run_id = os.path.basename(os.path.dirname(path))
@@ -82,9 +82,12 @@ def main():
             skipped.append((run_id, 'no git_commit recorded'))
             continue
 
-        # Code committed before the run: HEAD was already correct.
+        # Code committed before the run: HEAD was already correct, and no
+        # inference is involved. Many clean runs can legitimately share one
+        # commit, so these are exempt from the ambiguity check below.
         if cfg.get('git_dirty') is False:
             resolved[run_id] = (path, cfg, recorded, 'clean tree at run time')
+            exempt.add(run_id)
             continue
 
         child = child_of(chain, recorded)
@@ -93,9 +96,12 @@ def main():
             continue
         resolved[run_id] = (path, cfg, child, 'child of {}'.format(recorded[:7]))
 
-    # One commit must not be claimed by two runs.
+    # One commit must not be claimed by two runs *that were inferred*. Runs
+    # with a clean tree recorded their own HEAD and are exempt.
     seen = {}
     for run_id, (_, _, sha, _) in list(resolved.items()):
+        if run_id in exempt:
+            continue
         seen.setdefault(sha, []).append(run_id)
     for sha, runs in seen.items():
         if len(runs) > 1:

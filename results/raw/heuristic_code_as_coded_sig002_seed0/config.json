@@ -61,6 +61,6 @@
   "git_branch": "coursework",
   "git_patch_file": null,
   "git_patch_sha256": null,
-  "git_commit_actual": null,
+  "git_commit_actual": "df10322d4c20e9e97e3c4604af64ee335a108aaa",
   "provenance_note": "git_commit is HEAD at run time. The Colab workflow commits after the script exits, so if the code was not committed first this is the parent of the commit containing the code that ran. git_commit_actual, written by scripts/stamp_commit.py after the results commit, is authoritative when present."
 }
