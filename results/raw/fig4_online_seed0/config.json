@@ -73,5 +73,6 @@
   "numpy": "1.16.6",
   "platform": "Linux-6.6.159+-x86_64-with-debian-trixie-sid",
   "cpu": "Intel(R) Xeon(R) CPU @ 2.20GHz",
-  "cpu_count": 2
+  "cpu_count": 2,
+  "git_commit_actual": "7264fb0d0915212997f8252f04e2f72c9938f39a"
 }

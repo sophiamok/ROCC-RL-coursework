@@ -32,5 +32,6 @@
   "numpy": "1.16.6",
   "platform": "Linux-6.6.159+-x86_64-with-debian-trixie-sid",
   "cpu": "AMD EPYC 7B12",
-  "cpu_count": 2
+  "cpu_count": 2,
+  "git_commit_actual": "8c3ee6989df8d59a354e59ac98bf70d8fbd395b2"
 }
