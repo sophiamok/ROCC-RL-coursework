@@ -29,6 +29,12 @@ import os
 import subprocess
 
 
+# Compiled bytecode is rewritten by the interpreter on import, so it is never
+# evidence that the source changed. Some .pyc files are tracked in this fork's
+# history, which would otherwise make every run look dirty before it starts.
+IGNORE = [':(exclude)*.pyc', ':(exclude)*__pycache__*']
+
+
 def _git(repo, *args):
     return subprocess.check_output(
         ['git', '-C', repo] + list(args),
@@ -52,7 +58,8 @@ def dirty(repo):
     files makes the flag always True and therefore useless.
     """
     try:
-        out = _git(repo, 'status', '--porcelain', '--untracked-files=no')
+        out = _git(repo, 'status', '--porcelain', '--untracked-files=no',
+                   '--', *IGNORE)
         return bool(out.strip())
     except Exception:
         return None
@@ -61,7 +68,7 @@ def dirty(repo):
 def diff(repo):
     """Working-tree diff against HEAD, tracked files only. '' if clean."""
     try:
-        return _git(repo, 'diff', 'HEAD')
+        return _git(repo, 'diff', 'HEAD', '--', *IGNORE)
     except Exception:
         return ''
 
@@ -74,9 +81,13 @@ def require_clean(repo, allow_dirty=False):
     """
     if dirty(repo) and not allow_dirty:
         try:
-            changed = _git(repo, 'status', '--porcelain', '--untracked-files=no')
+            changed = _git(repo, 'status', '--porcelain', '--untracked-files=no',
+                           '--', *IGNORE)
         except Exception:
             changed = ''
+        # Also to stdout: a subprocess's stderr is easy to lose in a notebook.
+        print('REFUSING TO RUN: uncommitted changes to tracked files.\n'
+              + changed, flush=True)
         raise SystemExit(
             '\n'
             'REFUSING TO RUN: uncommitted changes to tracked files.\n'
