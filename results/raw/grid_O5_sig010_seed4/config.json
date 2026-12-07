@@ -1,0 +1,108 @@
+{
+  "run_id": "grid_O5_sig010_seed4",
+  "experiment": "observability x measurement-noise grid",
+  "observation": {
+    "set": "O5",
+    "channels": [
+      "N1",
+      "N2",
+      "C0",
+      "C1",
+      "C2"
+    ],
+    "history_length": 1,
+    "size": 5,
+    "scaling": {
+      "N1": 100000.0,
+      "N2": 100000.0,
+      "C0": 1.0,
+      "C1": 0.1,
+      "C2": 0.1
+    },
+    "zero_mask": []
+  },
+  "noise": {
+    "model": "multiplicative_gaussian",
+    "sigma": 0.1,
+    "applied_to": "all_observed_channels",
+    "clip_at_zero": true,
+    "reward_source": "true_state",
+    "active_during": [
+      "train",
+      "eval"
+    ],
+    "rng": "private RandomState(seed + 100003), never np.random"
+  },
+  "env": {
+    "param_file": "ROCC/chemostat_env/parameter_files/double_aux.yaml",
+    "reward_implementation": "as_coded",
+    "sampling_minutes": 5.0,
+    "episode_length_steps": 288,
+    "targets_1e6": [
+      20000.0,
+      30000.0
+    ]
+  },
+  "agent": {
+    "algorithm": "episodic_fitted_q",
+    "episodes": 15,
+    "gamma": 0.9,
+    "layer_sizes": [
+      5,
+      20,
+      20,
+      4
+    ],
+    "fitted_q_iterations": "4/5/10 by memory size, as upstream"
+  },
+  "seed": 4,
+  "evaluation": {
+    "protocol": "greedy episode after each training episode, train=False, remember=False, np.random and the noise RNG both restored",
+    "evaluate_on": "true_state"
+  },
+  "final_greedy_return": 25.094567840728555,
+  "best_greedy_return": 25.21704838316204,
+  "mean_greedy_return_last5": 24.780120137340354,
+  "final_train_return": 24.46365842871597,
+  "theoretical_max_return": 28.8,
+  "reward_per_step": 0.08713391611364081,
+  "heuristic_reward_per_step_same_sigma": 0.09089,
+  "beats_heuristic": false,
+  "total_seconds": 4183.8,
+  "mean_episode_seconds": 276.7,
+  "python": "3.7.12",
+  "tensorflow": "1.13.1",
+  "numpy": "1.16.6",
+  "platform": "Linux-6.6.159+-x86_64-with-debian-trixie-sid",
+  "cpu": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "cpu_count": 2,
+  "mean_populations_1e6": [
+    17795.858643607513,
+    29692.3016245001
+  ],
+  "final_populations_1e6": [
+    18114.39125632125,
+    29684.75698261659
+  ],
+  "mean_offset_percent": [
+    -11.020706781962435,
+    -1.0256612516663162
+  ],
+  "mean_abs_offset_percent": 6.983242055546238,
+  "scaled_abs_error": 40.22347423994633,
+  "action_switching_rate": [
+    0.5923344947735192,
+    0.5923344947735192
+  ],
+  "fraction_within_5pc": 0.034722222222222224,
+  "time_to_target_steps": 0,
+  "washed_out": false,
+  "steps_completed": 288,
+  "git_commit": "0fe06d112eeb0e1ffe6a82deb1b35cdabd541cfd",
+  "git_dirty": false,
+  "git_branch": "coursework",
+  "git_patch_file": null,
+  "git_patch_sha256": null,
+  "git_commit_actual": "0fe06d112eeb0e1ffe6a82deb1b35cdabd541cfd",
+  "provenance_note": "git_commit is HEAD at run time. The Colab workflow commits after the script exits, so if the code was not committed first this is the parent of the commit containing the code that ran. git_commit_actual, written by scripts/stamp_commit.py after the results commit, is authoritative when present."
+}
