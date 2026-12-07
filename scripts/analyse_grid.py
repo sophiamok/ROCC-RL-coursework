@@ -10,7 +10,8 @@ and writes to results/analysis/:
     fig_learning_curves.(png|pdf)
     fig_final_performance.(png|pdf)
 
-Primary metric: mean greedy reward per step over the last five training episodes.
+Primary metric (protocol amendment, 6 Dec): last-5 greedy return, the mean greedy
+return over episodes 10-14, max 28.8. Final-episode return is reported alongside.
 The single final episode is too fragile to use alone: several otherwise good
 policies collapse for one episode (e.g. O2 sigma=0 ts1 seed 0 drops from 27.6 to
 3.3 on its last episode).
@@ -56,7 +57,7 @@ def load_runs():
         if not os.path.exists(cfg_path):
             continue
         c = json.load(open(cfg_path))
-        g = np.load(os.path.join(d, 'returns_greedy.npy')) / STEPS
+        g = np.load(os.path.join(d, 'returns_greedy.npy'))
         runs.append(dict(
             run_id=c['run_id'], obs=c['observation']['set'],
             sigma=float(c['noise']['sigma']),
@@ -86,11 +87,13 @@ def heuristic_ts1(sigma, override):
 
 
 def heuristic_for(sigma, ts, override):
+    """Bang-bang return over one 288-step episode (reward per step x 288)."""
+    h = None
     if ts == 5.0:
-        return HEURISTIC_TS5.get(round(sigma, 2))
-    if ts == 1.0:
-        return heuristic_ts1(sigma, override)
-    return None
+        h = HEURISTIC_TS5.get(round(sigma, 2))
+    elif ts == 1.0:
+        h = heuristic_ts1(sigma, override)
+    return None if h is None else h * STEPS
 
 
 def boot_ci(x, rng, fn=np.mean):
@@ -164,7 +167,7 @@ def main():
             for o in ('O2', 'O5'):
                 x = np.array(get(o, s, t))
                 lo, hi = boot_ci(x, rng)
-                collapses = sum(r['worst_last5'] < 0.05 for r in runs
+                collapses = sum(r['worst_last5'] < 14.4 for r in runs
                                 if r['obs'] == o and r['sigma'] == s and r['ts'] == t)
                 w.writerow([o, s, t, len(x), round(x.mean(), 5), round(x.std(ddof=1), 5),
                             round(lo, 5), round(hi, 5),
@@ -172,54 +175,82 @@ def main():
                             round(np.mean(get(o, s, t, 'mean_abs_offset')), 2),
                             h, None if h is None else round(x.mean() - h, 5)])
 
-    # ---------- hypothesis tests
-    L = ['# Grid tests', '',
-         'Metric: mean greedy reward per step over the last {} episodes, one value per seed. '
-         'Max 0.1. Unpaired: seeds share a number but not a network initialisation, because '
-         'the input layer differs between O2 and O5. Welch t-test and Mann-Whitney U, two-sided; '
-         'bootstrap 95% CI on the mean difference ({} resamples). With n = 6 per arm, '
-         'treat p-values as descriptive.'.format(LAST_K, N_BOOT), '']
+    # ---------- hypothesis tests (protocol amendment, 6 Dec: paired by seed)
+    def by_seed(o, sg, t, k='last5'):
+        return {r['seed']: r[k] for r in runs if r['obs'] == o and r['sigma'] == sg and r['ts'] == t}
 
-    L += ['## H1 - O5 vs O2 at sigma = 0, by sampling interval', '',
-          '| sampling | O2 mean | O5 mean | O5 - O2 | 95% CI | Hedges g | Welch p | MWU p |',
-          '|---|---|---|---|---|---|---|---|']
-    for t in sorted({c[1] for c in cells if c[0] == 0.0}):
-        a, b = np.array(get('O5', 0.0, t)), np.array(get('O2', 0.0, t))
-        if not len(a) or not len(b):
-            continue
-        (lo, hi), _ = boot_diff(a, b, rng)
-        L.append('| {:g} min | {:.4f} | {:.4f} | {:+.4f} | [{:+.4f}, {:+.4f}] | {:+.2f} | {:.3f} | {:.3f} |'.format(
-            t, b.mean(), a.mean(), a.mean() - b.mean(), lo, hi, hedges_g(a, b),
-            stats.ttest_ind(a, b, equal_var=False).pvalue,
-            stats.mannwhitneyu(a, b, alternative='two-sided').pvalue))
+    def paired(sg, t, k='last5'):
+        a, b = by_seed('O5', sg, t, k), by_seed('O2', sg, t, k)
+        seeds = sorted(set(a) & set(b))
+        return np.array(seeds), np.array([a[x] - b[x] for x in seeds])
+
+    L = ['# Grid tests', '',
+         'Primary metric: last-{} greedy return (mean over episodes 10-14, true state, max 28.8), '
+         'one value per seed. Final-episode return is secondary. Following the 6 Dec protocol '
+         'amendment, O5 - O2 differences are paired by seed, and bootstrap CIs resample seeds '
+         '({} resamples). With n = 6, treat p-values as descriptive.'.format(LAST_K, N_BOOT), '']
+
+    L += ['## Cell summary', '',
+          '| cell | obs | last-5 mean +/- SD | final mean +/- SD | mean abs offset | bang-bang |',
+          '|---|---|---|---|---|---|']
+    for sg, t in cells:
+        h = heuristic_for(sg, t, args.heuristic_ts1)
+        for o in ('O2', 'O5'):
+            x, f, m = (np.array(get(o, sg, t, k)) for k in ('last5', 'final', 'mean_abs_offset'))
+            L.append('| {} | {} | {:.2f} +/- {:.2f} | {:.2f} +/- {:.2f} | {:.1f}% | {} |'.format(
+                cell_name(sg, t), o, x.mean(), x.std(ddof=1), f.mean(), f.std(ddof=1), m.mean(),
+                '-' if h is None else '{:.2f}'.format(h)))
     L.append('')
 
-    L += ['## H2 - does the O5 - O2 gap shrink as sigma rises (5-min sampling)?', '',
-          '| sigma | O5 - O2 | 95% CI |', '|---|---|---|']
-    diffs = {}
-    for s in sorted({c[0] for c in cells if c[1] == 5.0}):
-        a, b = np.array(get('O5', s, 5.0)), np.array(get('O2', s, 5.0))
-        (lo, hi), d = boot_diff(a, b, rng)
-        diffs[s] = d
-        L.append('| {:g} | {:+.4f} | [{:+.4f}, {:+.4f}] |'.format(s, a.mean() - b.mean(), lo, hi))
-    if 0.0 in diffs and 0.1 in diffs:
-        inter = diffs[0.1] - diffs[0.0]
-        lo, hi = np.percentile(inter, [2.5, 97.5])
-        L += ['', 'Interaction (gap at 0.1 minus gap at 0): {:+.4f}, 95% CI [{:+.4f}, {:+.4f}].'.format(
-            inter.mean(), lo, hi)]
+    L += ['## H1 - O5 vs O2 at sigma = 0, by sampling interval', '',
+          '| sampling | metric | O5 - O2 (paired) | 95% CI | O5 wins | paired t p | Wilcoxon p |',
+          '|---|---|---|---|---|---|---|']
+    for t in sorted({c[1] for c in cells if c[0] == 0.0}):
+        for k in ('last5', 'final'):
+            _, d = paired(0.0, t, k)
+            lo, hi = boot_ci(d, rng)
+            L.append('| {:g} min | {} | {:+.2f} | [{:+.2f}, {:+.2f}] | {}/{} | {:.3f} | {:.3f} |'.format(
+                t, k, d.mean(), lo, hi, int((d > 0).sum()), len(d),
+                stats.ttest_1samp(d, 0).pvalue, stats.wilcoxon(d).pvalue))
+    L += ['', 'Spread across seeds (last-5 SD), O2 vs O5, Levene test:', '']
+    for t in sorted({c[1] for c in cells if c[0] == 0.0}):
+        a, b = np.array(get('O2', 0.0, t)), np.array(get('O5', 0.0, t))
+        L.append('- {:g} min: O2 SD {:.2f}, O5 SD {:.2f}, Levene p = {:.3f}'.format(
+            t, a.std(ddof=1), b.std(ddof=1), stats.levene(a, b).pvalue))
+    L.append('')
+
+    L += ['## H2 - interaction at 5-min sampling: (O5 - O2 at sigma 0.10) - (O5 - O2 at sigma 0)', '',
+          'Supported if the 95% CI lies entirely below zero (protocol, 6 Dec).', '',
+          '| metric | delta sigma=0 | delta sigma=0.10 | interaction | 95% CI | verdict |',
+          '|---|---|---|---|---|---|']
+    for k, lab, sign in (('last5', 'last-5 return', 1), ('final', 'final return', 1),
+                         ('mean_abs_offset', 'mean abs offset % (lower is better)', -1)):
+        s0, d0 = paired(0.0, 5.0, k)
+        s1, d1 = paired(0.1, 5.0, k)
+        if not len(d0) or not len(d1):
+            continue
+        common = sorted(set(s0) & set(s1))
+        d0 = np.array([d0[list(s0).index(x)] for x in common])
+        d1 = np.array([d1[list(s1).index(x)] for x in common])
+        inter = d1 - d0
+        lo, hi = boot_ci(inter, rng)
+        supported = (hi < 0) if sign > 0 else (lo > 0)
+        L.append('| {} | {:+.2f} | {:+.2f} | {:+.2f} | [{:+.2f}, {:+.2f}] | {} |'.format(
+            lab, d0.mean(), d1.mean(), inter.mean(), lo, hi,
+            'supported' if supported else 'not supported'))
     L.append('')
 
     L += ['## H3 - does NFQ beat the bang-bang rule? (matched sigma and sampling)', '',
-          '| cell | obs | NFQ mean | heuristic | NFQ - heuristic | seeds above | one-sample t p |',
+          '| cell | obs | NFQ last-5 | bang-bang | NFQ - rule | seeds above | one-sample t p |',
           '|---|---|---|---|---|---|---|']
-    for s, t in cells:
-        h = heuristic_for(s, t, args.heuristic_ts1)
+    for sg, t in cells:
+        h = heuristic_for(sg, t, args.heuristic_ts1)
         if h is None:
             continue
         for o in ('O2', 'O5'):
-            x = np.array(get(o, s, t))
-            L.append('| {} | {} | {:.4f} | {:.5f} | {:+.4f} | {}/{} | {:.4f} |'.format(
-                cell_name(s, t), o, x.mean(), h, x.mean() - h, int((x > h).sum()), len(x),
+            x = np.array(get(o, sg, t))
+            L.append('| {} | {} | {:.2f} | {:.2f} | {:+.2f} | {}/{} | {:.4f} |'.format(
+                cell_name(sg, t), o, x.mean(), h, x.mean() - h, int((x > h).sum()), len(x),
                 stats.ttest_1samp(x, h).pvalue))
     L.append('')
 
@@ -243,15 +274,15 @@ def main():
         h = heuristic_for(s, t, args.heuristic_ts1)
         if h is not None:
             ax.axhline(h, color=INK2, linestyle='--', linewidth=1.2)
-            ax.text(ep[0], h + 0.0012, 'bang-bang rule', color=INK2, fontsize=8)
+            ax.text(ep[0], h + 0.35, 'bang-bang rule', color=INK2, fontsize=8)
         ax.set_title(cell_name(s, t), fontsize=10, color=INK)
         ax.set_xlabel('training episode', fontsize=9, color=INK2)
-        ax.set_ylim(0.0, 0.105)
+        ax.set_ylim(0.0, 30.2)
         style(ax)
-    np.atleast_1d(axes)[0].set_ylabel('greedy reward per step', fontsize=9, color=INK2)
+    np.atleast_1d(axes)[0].set_ylabel('greedy return (max 28.8)', fontsize=9, color=INK2)
     np.atleast_1d(axes)[0].legend(frameon=False, fontsize=8, loc='lower right')
     fig.text(0.5, -0.04, 'Thick line: mean of 6 seeds; band: ±1 SE; thin lines: individual seeds. '
-             'Max reward per step 0.1.', ha='center', fontsize=8, color=INK2)
+             'Max return 28.8.', ha='center', fontsize=8, color=INK2)
     fig.tight_layout()
     for ext in ('png', 'pdf'):
         fig.savefig(os.path.join(args.out, 'fig_learning_curves.' + ext), dpi=200, bbox_inches='tight')
@@ -278,7 +309,7 @@ def main():
         xl.append(cell_name(s, t).replace(', ', '\n'))
     ax.set_xticks(xt)
     ax.set_xticklabels(xl, fontsize=9, color=INK)
-    ax.set_ylabel('reward per step, last {} episodes'.format(LAST_K), fontsize=9, color=INK2)
+    ax.set_ylabel('last-{} greedy return'.format(LAST_K), fontsize=9, color=INK2)
     style(ax)
     ax.legend(frameon=False, fontsize=8, loc='lower left', ncol=3, bbox_to_anchor=(0, -0.27))
     fig.text(0.01, -0.06, 'Dots: seeds. Black tick and bar: mean and bootstrap 95% CI.',
