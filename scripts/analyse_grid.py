@@ -45,8 +45,10 @@ N_BOOT = 20000
 HEURISTIC_TS5 = {0.0: 0.09645, 0.02: 0.09517, 0.05: 0.09307,
                  0.10: 0.09089, 0.20: 0.08714}
 
-COLOURS = {'O2': '#257de0', 'O5': '#f47230'}       # validated categorical slots 1, 2
-LABELS = {'O2': 'O2  (N1, N2)', 'O5': 'O5  (N1, N2, C0, C1, C2)'}
+COLOURS = {'O2': '#257de0', 'O5': '#f47230', 'O2h': '#00b894'}   # validated categorical slots 1-3
+OBS = ('O2', 'O2h', 'O5')
+LABELS = {'O2': 'O2  (N1, N2)', 'O2h': 'O2h  (N1, N2 at t, t-1, t-2)',
+          'O5': 'O5  (N1, N2, C0, C1, C2)'}
 INK, INK2, GRID = '#1f1f1f', '#6b6b6b', '#e6e6e6'
 
 
@@ -164,7 +166,7 @@ def main():
                     'gap_to_heuristic'])
         for s, t in cells:
             h = heuristic_for(s, t, args.heuristic_ts1)
-            for o in ('O2', 'O5'):
+            for o in [o for o in OBS if get(o, s, t)]:
                 x = np.array(get(o, s, t))
                 lo, hi = boot_ci(x, rng)
                 collapses = sum(r['worst_last5'] < 14.4 for r in runs
@@ -179,8 +181,8 @@ def main():
     def by_seed(o, sg, t, k='last5'):
         return {r['seed']: r[k] for r in runs if r['obs'] == o and r['sigma'] == sg and r['ts'] == t}
 
-    def paired(sg, t, k='last5'):
-        a, b = by_seed('O5', sg, t, k), by_seed('O2', sg, t, k)
+    def paired(sg, t, k='last5', x='O5', y='O2'):
+        a, b = by_seed(x, sg, t, k), by_seed(y, sg, t, k)
         seeds = sorted(set(a) & set(b))
         return np.array(seeds), np.array([a[x] - b[x] for x in seeds])
 
@@ -195,7 +197,7 @@ def main():
           '|---|---|---|---|---|---|']
     for sg, t in cells:
         h = heuristic_for(sg, t, args.heuristic_ts1)
-        for o in ('O2', 'O5'):
+        for o in [o for o in OBS if get(o, sg, t)]:
             x, f, m = (np.array(get(o, sg, t, k)) for k in ('last5', 'final', 'mean_abs_offset'))
             L.append('| {} | {} | {:.2f} +/- {:.2f} | {:.2f} +/- {:.2f} | {:.1f}% | {} |'.format(
                 cell_name(sg, t), o, x.mean(), x.std(ddof=1), f.mean(), f.std(ddof=1), m.mean(),
@@ -240,6 +242,36 @@ def main():
             'supported' if supported else 'not supported'))
     L.append('')
 
+    if any(r['obs'] == 'O2h' for r in runs):
+        L += ['## O2h - does population history help? (5-min sampling, paired by seed)', '',
+              '| sigma | comparison | metric | difference | 95% CI | O2h wins | paired t p |',
+              '|---|---|---|---|---|---|---|']
+        for sg in sorted({c[0] for c in cells if c[1] == 5.0}):
+            for y in ('O2', 'O5'):
+                for k in ('last5', 'final', 'mean_abs_offset'):
+                    _, d = paired(sg, 5.0, k, 'O2h', y)
+                    if len(d) < 2:
+                        continue
+                    lo, hi = boot_ci(d, rng)
+                    wins = int((d < 0).sum()) if k == 'mean_abs_offset' else int((d > 0).sum())
+                    L.append('| {:g} | O2h - {} | {} | {:+.2f} | [{:+.2f}, {:+.2f}] | {}/{} | {:.3f} |'.format(
+                        sg, y, k, d.mean(), lo, hi, wins, len(d), stats.ttest_1samp(d, 0).pvalue))
+        L += ['', 'Spread across seeds (last-5 SD), Levene O2h vs O2:', '']
+        for sg in sorted({c[0] for c in cells if c[1] == 5.0}):
+            a, b = np.array(get('O2h', sg, 5.0)), np.array(get('O2', sg, 5.0))
+            if len(a) > 1:
+                L.append('- sigma {:g}: O2h SD {:.2f}, O2 SD {:.2f}, Levene p = {:.3f}'.format(
+                    sg, a.std(ddof=1), b.std(ddof=1), stats.levene(a, b).pvalue))
+        s0, d0 = paired(0.0, 5.0, 'last5', 'O2h', 'O2')
+        s1, d1 = paired(0.1, 5.0, 'last5', 'O2h', 'O2')
+        common = sorted(set(s0) & set(s1))
+        if len(common) > 1:
+            inter = np.array([d1[list(s1).index(x)] - d0[list(s0).index(x)] for x in common])
+            lo, hi = boot_ci(inter, rng)
+            L += ['', 'Noise interaction for history, last-5: (O2h - O2 at 0.10) - (O2h - O2 at 0) '
+                  '= {:+.2f}, 95% CI [{:+.2f}, {:+.2f}].'.format(inter.mean(), lo, hi)]
+        L.append('')
+
     L += ['## H3 - does NFQ beat the bang-bang rule? (matched sigma and sampling)', '',
           '| cell | obs | NFQ last-5 | bang-bang | NFQ - rule | seeds above | one-sample t p |',
           '|---|---|---|---|---|---|---|']
@@ -247,7 +279,7 @@ def main():
         h = heuristic_for(sg, t, args.heuristic_ts1)
         if h is None:
             continue
-        for o in ('O2', 'O5'):
+        for o in [o for o in OBS if get(o, sg, t)]:
             x = np.array(get(o, sg, t))
             L.append('| {} | {} | {:.2f} | {:.2f} | {:+.2f} | {}/{} | {:.4f} |'.format(
                 cell_name(sg, t), o, x.mean(), h, x.mean() - h, int((x > h).sum()), len(x),
@@ -263,7 +295,7 @@ def main():
     ep = np.arange(1, len(runs[0]['curve']) + 1)
     fig, axes = plt.subplots(1, len(cells), figsize=(4.2 * len(cells), 3.6), sharey=True)
     for ax, (s, t) in zip(np.atleast_1d(axes), cells):
-        for o in ('O2', 'O5'):
+        for o in [o for o in OBS if get(o, s, t)]:
             C = np.array([r['curve'] for r in runs
                           if r['obs'] == o and r['sigma'] == s and r['ts'] == t])
             for c in C:
@@ -289,30 +321,34 @@ def main():
     plt.close(fig)
 
     # ---------- figure 2: final performance per seed
-    fig, ax = plt.subplots(figsize=(7.2, 3.8))
+    fig, ax = plt.subplots(figsize=(8.4, 3.9))
     xt, xl = [], []
+    W = len(OBS) + 1
+    seen = set()
     for i, (s, t) in enumerate(cells):
-        for j, o in enumerate(('O2', 'O5')):
+        present = [o for o in OBS if get(o, s, t)]
+        for j, o in enumerate(present):
             x = np.array(get(o, s, t))
-            xpos = i * 3 + j
+            xpos = i * W + j
             jit = (np.arange(len(x)) - (len(x) - 1) / 2) * 0.1
             ax.scatter(xpos + jit, x, s=36, color=COLOURS[o], edgecolor='white',
-                       linewidth=1.2, zorder=3, label=LABELS[o] if i == 0 else None)
+                       linewidth=1.2, zorder=3, label=None if o in seen else LABELS[o])
+            seen.add(o)
             lo, hi = boot_ci(x, rng)
             ax.plot([xpos + 0.45] * 2, [lo, hi], color=INK, linewidth=1.5)
             ax.plot([xpos + 0.37, xpos + 0.53], [x.mean()] * 2, color=INK, linewidth=2)
         h = heuristic_for(s, t, args.heuristic_ts1)
         if h is not None:
-            ax.plot([i * 3 - 0.4, i * 3 + 1.6], [h, h], color=INK2, linestyle='--', linewidth=1.2,
-                    label='bang-bang rule (matched)' if i == 0 else None)
-        xt.append(i * 3 + 0.5)
+            ax.plot([i * W - 0.4, i * W + len(present) - 0.4], [h, h], color=INK2, linestyle='--',
+                    linewidth=1.2, label='bang-bang rule (matched)' if i == 0 else None)
+        xt.append(i * W + (len(present) - 1) / 2 + 0.2)
         xl.append(cell_name(s, t).replace(', ', '\n'))
     ax.set_xticks(xt)
     ax.set_xticklabels(xl, fontsize=9, color=INK)
     ax.set_ylabel('last-{} greedy return'.format(LAST_K), fontsize=9, color=INK2)
     style(ax)
-    ax.legend(frameon=False, fontsize=8, loc='lower left', ncol=3, bbox_to_anchor=(0, -0.27))
-    fig.text(0.01, -0.06, 'Dots: seeds. Black tick and bar: mean and bootstrap 95% CI.',
+    ax.legend(frameon=False, fontsize=8, loc='lower left', ncol=4, bbox_to_anchor=(0, -0.30))
+    fig.text(0.01, -0.08, 'Dots: seeds. Black tick and bar: mean and bootstrap 95% CI.',
              fontsize=8, color=INK2)
     fig.tight_layout()
     for ext in ('png', 'pdf'):
