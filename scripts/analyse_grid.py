@@ -52,6 +52,17 @@ LABELS = {'O2': 'O2  (N1, N2)', 'O2h': 'O2h  (N1, N2 at t, t-1, t-2)',
 INK, INK2, GRID = '#1f1f1f', '#6b6b6b', '#e6e6e6'
 
 
+def ablation_of(c):
+    """'' for a main-grid run, else which ablation it belongs to."""
+    if c['observation'].get('zero_mask'):
+        return 'capacity'
+    if c['noise'].get('reward_source', 'true_state') != 'true_state':
+        return 'observed_reward'
+    if c['env'].get('reward_implementation', 'as_coded') != 'as_coded':
+        return 'as_published'
+    return ''
+
+
 def load_runs():
     runs = []
     for d in sorted(glob.glob(os.path.join(REPO, 'results', 'raw', 'grid_*'))):
@@ -59,13 +70,19 @@ def load_runs():
         if not os.path.exists(cfg_path):
             continue
         c = json.load(open(cfg_path))
-        g = np.load(os.path.join(d, 'returns_greedy.npy'))
+        own = np.load(os.path.join(d, 'returns_greedy.npy'))
+        # Score every run on the main grid's footing: as-coded reward on the
+        # true populations. Main-grid runs are identical either way (checked on
+        # all 48 on 8 Dec); ablation runs need it.
+        tp = os.path.join(d, 'returns_greedy_true.npy')
+        g = np.load(tp) if os.path.exists(tp) else own
         runs.append(dict(
             run_id=c['run_id'], obs=c['observation']['set'],
             sigma=float(c['noise']['sigma']),
             ts=float(c['env']['sampling_minutes']),
-            seed=int(c['seed']), curve=g,
+            seed=int(c['seed']), curve=g, ablation=ablation_of(c),
             last5=float(g[-LAST_K:].mean()), final=float(g[-1]),
+            own_last5=float(own[-LAST_K:].mean()),
             worst_last5=float(g[-LAST_K:].min()),
             mean_abs_offset=float(c['mean_abs_offset_percent']),
             within_5pc=float(c['fraction_within_5pc']),
@@ -144,7 +161,9 @@ def main():
     os.makedirs(args.out, exist_ok=True)
     rng = np.random.RandomState(0)
 
-    runs = load_runs()
+    all_runs = load_runs()
+    runs = [r for r in all_runs if not r['ablation']]
+    abl = [r for r in all_runs if r['ablation']]
     cells = sorted({(r['sigma'], r['ts']) for r in runs}, key=lambda c: (-c[1], c[0]))
     get = lambda o, s, t, k='last5': [r[k] for r in runs
                                       if r['obs'] == o and r['sigma'] == s and r['ts'] == t]
@@ -286,9 +305,45 @@ def main():
                 stats.ttest_1samp(x, h).pvalue))
     L.append('')
 
+    if abl:
+        def seedmap(rs, k):
+            return {r['seed']: r[k] for r in rs}
+        def main_cell(o, sg):
+            return [r for r in runs if r['obs'] == o and r['sigma'] == sg and r['ts'] == 5.0]
+        comps = [
+            ('capacity', 'O5 masked vs O2 (sigma 0): does a bigger input layer alone change anything?', 'O2', 0.0),
+            ('capacity', 'O5 masked vs O5 (sigma 0): what the nutrient information adds over the same network', 'O5', 0.0),
+            ('observed_reward', 'O2 sigma 0.10, reward from noisy readings vs true state', 'O2', 0.10),
+            ('as_published', 'O2 sigma 0, paper reward vs coded reward', 'O2', 0.0),
+        ]
+        L += ['## Ablations', '',
+              'All scored with the as-coded reward on the true populations '
+              '(returns_greedy_true.npy), so they sit on the main grid\'s scale. '
+              'Paired by seed against the matching main-grid cell.', '',
+              '| comparison | n | ablation last-5 | reference last-5 | difference | 95% CI | mean abs offset (abl. vs ref.) |',
+              '|---|---|---|---|---|---|---|']
+        for kind, label, ref_obs, sg in comps:
+            a_runs = [r for r in abl if r['ablation'] == kind and r['sigma'] == sg]
+            b_runs = main_cell(ref_obs, sg)
+            a, b = seedmap(a_runs, 'last5'), seedmap(b_runs, 'last5')
+            ao, bo = seedmap(a_runs, 'mean_abs_offset'), seedmap(b_runs, 'mean_abs_offset')
+            common = sorted(set(a) & set(b))
+            if not common:
+                continue
+            d = np.array([a[x] - b[x] for x in common])
+            lo, hi = boot_ci(d, rng) if len(d) > 1 else (np.nan, np.nan)
+            L.append('| {} | {} | {:.2f} | {:.2f} | {:+.2f} | [{:+.2f}, {:+.2f}] | {:.1f}% vs {:.1f}% |'.format(
+                label, len(common), np.mean([a[x] for x in common]), np.mean([b[x] for x in common]),
+                d.mean(), lo, hi, np.mean([ao[x] for x in common]), np.mean([bo[x] for x in common])))
+        pub = [r for r in abl if r['ablation'] == 'as_published']
+        if pub:
+            L += ['', 'As-published runs on their own reward (what the agent optimised): last-5 {:.2f}; '
+                  'bang-bang rule under the same reward 28.31.'.format(np.mean([r['own_last5'] for r in pub]))]
+        L.append('')
+
     L += ['## Provenance', '',
-          '{} runs, all git_dirty = {}. Commits: one per run, resolved via git_commit_actual.'.format(
-              len(runs), sorted({str(r['dirty']) for r in runs}))]
+          '{} main-grid runs and {} ablation runs, all git_dirty = {}. Commits: one per run, resolved via git_commit_actual.'.format(
+              len(runs), len(abl), sorted({str(r['dirty']) for r in all_runs}))]
     open(os.path.join(args.out, 'grid_tests.md'), 'w').write('\n'.join(L) + '\n')
 
     # ---------- figure 1: learning curves

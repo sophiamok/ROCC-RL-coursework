@@ -74,6 +74,23 @@ def cpu_model():
     return platform.processor() or 'unknown'
 
 
+def true_coded_return(true_states):
+    """Greedy return re-scored with the as-coded reward on the TRUE populations.
+
+    Under the reward ablations the agent's own return is on a different footing
+    (noisy readings, or the paper's reward), so this puts every run on the main
+    grid's scale. For a main-grid run it repeats the env's own sum in the same
+    order, so it must equal returns_greedy exactly - a built-in check.
+    """
+    total = 0.0
+    for s in true_states:
+        r, done = reward_func(np.asarray(s, dtype=float)[0:2], None, None)
+        total += r
+        if done:
+            break
+    return total
+
+
 def episode_metrics(true_states, actions):
     """The secondary metrics from section 8, computed on the TRUE state.
 
@@ -133,11 +150,12 @@ def main():
     provenance.require_clean(REPO, allow_dirty=args.allow_dirty)
 
     zero_mask = [c.strip() for c in args.zero_mask.split(',') if c.strip()]
-    run_id = args.run_id or 'grid_{}_sig{:03d}{}{}{}_seed{}'.format(
+    run_id = args.run_id or 'grid_{}_sig{:03d}{}{}{}{}_seed{}'.format(
         args.obs, int(round(args.sigma * 100)),
         '_mask' if zero_mask else '',
         '' if args.sampling_minutes == 5 else '_ts{:g}'.format(args.sampling_minutes),
         '' if args.reward_source == 'true_state' else '_obsrew',
+        '' if args.reward_impl == 'as_coded' else '_pub',
         args.seed)
     out_dir = os.path.join(args.out, run_id)
     os.makedirs(out_dir, exist_ok=True)
@@ -166,7 +184,7 @@ def main():
         seed=args.seed,
     )
 
-    returns, eval_returns, explore_rates = [], [], []
+    returns, eval_returns, eval_returns_true, explore_rates = [], [], [], []
     episode_seconds, eval_metrics = [], []
     eval_trajectory = None
     t_start = time.time()
@@ -174,6 +192,7 @@ def main():
     def save(final=False):
         np.save(os.path.join(out_dir, 'returns_train.npy'), np.array(returns))
         np.save(os.path.join(out_dir, 'returns_greedy.npy'), np.array(eval_returns))
+        np.save(os.path.join(out_dir, 'returns_greedy_true.npy'), np.array(eval_returns_true))
         np.save(os.path.join(out_dir, 'explore_rates.npy'), np.array(explore_rates))
         np.save(os.path.join(out_dir, 'episode_seconds.npy'), np.array(episode_seconds))
         with open(os.path.join(out_dir, 'metrics.json'), 'w') as f:
@@ -200,12 +219,14 @@ def main():
         eval_trajectory, eval_return = agent.run_episode(
             env, 0.0, args.steps, train=False, remember=False)
         m = episode_metrics(env.true_states, env.actions)
+        true_return = true_coded_return(env.true_states)
         agent.values = agent.values[:n_values]
         np.random.set_state(rng_state)
         env.noise_rng.set_state(noise_state)
 
         returns.append(ep_return)
         eval_returns.append(eval_return)
+        eval_returns_true.append(true_return)
         explore_rates.append(explore_rate)
         eval_metrics.append(m)
 
@@ -276,6 +297,8 @@ def main():
         'final_greedy_return': eval_returns[-1],
         'best_greedy_return': max(eval_returns),
         'mean_greedy_return_last5': float(np.mean(eval_returns[-5:])),
+        'final_greedy_return_true_as_coded': eval_returns_true[-1],
+        'mean_greedy_return_true_as_coded_last5': float(np.mean(eval_returns_true[-5:])),
         'final_train_return': returns[-1],
         'theoretical_max_return': round(args.steps * 0.1, 3),
         'reward_per_step': reward_per_step,
