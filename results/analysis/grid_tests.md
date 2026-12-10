@@ -76,6 +76,19 @@ Noise interaction for history, last-5: (O2h - O2 at 0.10) - (O2h - O2 at 0) = -1
 | sigma=0, 1-min sampling | O2 | 23.32 | 28.57 | -5.25 | 0/6 | 0.0192 |
 | sigma=0, 1-min sampling | O5 | 23.58 | 28.57 | -4.99 | 0/6 | 0.0008 |
 
+## Ablations
+
+All scored with the as-coded reward on the true populations (returns_greedy_true.npy), so they sit on the main grid's scale. Paired by seed against the matching main-grid cell.
+
+| comparison | n | ablation last-5 | reference last-5 | difference | 95% CI | mean abs offset (abl. vs ref.) |
+|---|---|---|---|---|---|---|
+| O5 masked vs O2 (sigma 0): does a bigger input layer alone change anything? | 3 | 25.25 | 23.81 | +1.43 | [-0.83, +5.29] | 3.5% vs 4.2% |
+| O5 masked vs O5 (sigma 0): what the nutrient information adds over the same network | 3 | 25.25 | 25.63 | -0.38 | [-1.13, +0.39] | 3.5% vs 2.9% |
+| O2 sigma 0.10, reward from noisy readings vs true state | 6 | 25.37 | 24.82 | +0.55 | [-0.09, +1.17] | 5.2% vs 7.3% |
+| O2 sigma 0, paper reward vs coded reward | 3 | 23.99 | 23.81 | +0.18 | [-2.58, +2.88] | 8.0% vs 4.2% |
+
+As-published runs on their own reward (what the agent optimised): last-5 26.50; bang-bang rule under the same reward 28.31.
+
 ## Provenance
 
-48 runs, all git_dirty = ['False']. Commits: one per run, resolved via git_commit_actual.
+48 main-grid runs and 12 ablation runs, all git_dirty = ['False', 'True']. Commits: one per run, resolved via git_commit_actual.
