@@ -1,0 +1,22 @@
+{
+  "test": "greedy evaluation episode does not perturb training",
+  "seed": 0,
+  "episodes": 4,
+  "training_returns_with_eval": [
+    10.518632037925867,
+    14.07768041057832,
+    17.40030326359869,
+    17.386036559505563
+  ],
+  "training_returns_skip_eval": [
+    10.518632037925867,
+    14.07768041057832,
+    17.40030326359869,
+    17.386036559505563
+  ],
+  "identical": true,
+  "max_abs_diff": 0.0,
+  "cpu_with_eval": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "cpu_skip_eval": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "train3_equals_greedy2": true
+}
