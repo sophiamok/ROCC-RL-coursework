@@ -1,0 +1,8 @@
+# Analysis and baseline scripts that need no TensorFlow, on a current Python (3.10+):
+#   scripts/run_heuristic.py, scripts/analyse_grid.py, scripts/plot_fig2.py
+# Versions used to produce results/analysis (macOS, Python 3.13).
+#   python3 -m pip install -r requirements-analysis.txt
+numpy>=2.3
+scipy>=1.16
+matplotlib>=3.8
+pyyaml>=6.0
