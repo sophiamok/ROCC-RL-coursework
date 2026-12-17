@@ -1,0 +1,42 @@
+{
+  "arguments": {
+    "--episodes": "20",
+    "--sampling-minutes": "5"
+  },
+  "command_template": "python scripts/run_fig2.py --episodes 20 --sampling-minutes 5 --seed {seed}",
+  "config_id": "fig2_reproduction_ep20",
+  "experiment": "Figure 2 reproduction: episodic NFQ, greedy evaluation after each training episode",
+  "generated_by": "scripts/make_configs.py, from results/raw/*/config.json",
+  "generated_utc": "2026-12-17T12:13:07Z",
+  "n_runs": 3,
+  "note": "Inputs only. Results for these runs are in results/raw/<run_id>/ and the aggregate in results/analysis/.",
+  "runner": "scripts/run_fig2.py",
+  "runs": [
+    {
+      "commit": "b982954",
+      "cpu": "AMD EPYC 7B12",
+      "git_dirty": true,
+      "run_id": "fig2_seed0_ep20",
+      "seed": 0
+    },
+    {
+      "commit": "3632a7f",
+      "cpu": "AMD EPYC 7B12",
+      "git_dirty": true,
+      "run_id": "fig2_seed1_ep20",
+      "seed": 1
+    },
+    {
+      "commit": "8c3ee69",
+      "cpu": "AMD EPYC 7B12",
+      "git_dirty": true,
+      "run_id": "fig2_seed2_ep20",
+      "seed": 2
+    }
+  ],
+  "seeds": [
+    0,
+    1,
+    2
+  ]
+}

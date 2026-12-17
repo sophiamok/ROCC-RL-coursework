@@ -1,0 +1,48 @@
+{
+  "arguments": {
+    "--episodes": "15",
+    "--obs": "O5",
+    "--reward-impl": "as_coded",
+    "--reward-source": "true_state",
+    "--sampling-minutes": "5",
+    "--sigma": "0",
+    "--steps": "288",
+    "--zero-mask": "C0,C1,C2"
+  },
+  "command_template": "python scripts/run_grid.py --episodes 15 --obs O5 --reward-impl as_coded --reward-source true_state --sampling-minutes 5 --sigma 0 --steps 288 --zero-mask C0,C1,C2 --seed {seed}",
+  "config_id": "grid_O5_sig000_mask",
+  "experiment": "observability x measurement-noise grid",
+  "generated_by": "scripts/make_configs.py, from results/raw/*/config.json",
+  "generated_utc": "2026-12-17T12:13:07Z",
+  "n_runs": 3,
+  "note": "Inputs only. Results for these runs are in results/raw/<run_id>/ and the aggregate in results/analysis/.",
+  "runner": "scripts/run_grid.py",
+  "runs": [
+    {
+      "commit": "08c2b21",
+      "cpu": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+      "git_dirty": true,
+      "run_id": "grid_O5_sig000_mask_seed0",
+      "seed": 0
+    },
+    {
+      "commit": "17a321d",
+      "cpu": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+      "git_dirty": false,
+      "run_id": "grid_O5_sig000_mask_seed1",
+      "seed": 1
+    },
+    {
+      "commit": "ea29aee",
+      "cpu": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+      "git_dirty": false,
+      "run_id": "grid_O5_sig000_mask_seed2",
+      "seed": 2
+    }
+  ],
+  "seeds": [
+    0,
+    1,
+    2
+  ]
+}

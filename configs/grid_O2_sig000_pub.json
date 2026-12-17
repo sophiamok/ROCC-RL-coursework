@@ -1,0 +1,47 @@
+{
+  "arguments": {
+    "--episodes": "15",
+    "--obs": "O2",
+    "--reward-impl": "as_published",
+    "--reward-source": "true_state",
+    "--sampling-minutes": "5",
+    "--sigma": "0",
+    "--steps": "288"
+  },
+  "command_template": "python scripts/run_grid.py --episodes 15 --obs O2 --reward-impl as_published --reward-source true_state --sampling-minutes 5 --sigma 0 --steps 288 --seed {seed}",
+  "config_id": "grid_O2_sig000_pub",
+  "experiment": "observability x measurement-noise grid",
+  "generated_by": "scripts/make_configs.py, from results/raw/*/config.json",
+  "generated_utc": "2026-12-17T12:13:07Z",
+  "n_runs": 3,
+  "note": "Inputs only. Results for these runs are in results/raw/<run_id>/ and the aggregate in results/analysis/.",
+  "runner": "scripts/run_grid.py",
+  "runs": [
+    {
+      "commit": "64f57e0",
+      "cpu": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+      "git_dirty": false,
+      "run_id": "grid_O2_sig000_pub_seed0",
+      "seed": 0
+    },
+    {
+      "commit": "681de27",
+      "cpu": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+      "git_dirty": false,
+      "run_id": "grid_O2_sig000_pub_seed1",
+      "seed": 1
+    },
+    {
+      "commit": "5de5990",
+      "cpu": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+      "git_dirty": false,
+      "run_id": "grid_O2_sig000_pub_seed2",
+      "seed": 2
+    }
+  ],
+  "seeds": [
+    0,
+    1,
+    2
+  ]
+}

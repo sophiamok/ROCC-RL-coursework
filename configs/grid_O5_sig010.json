@@ -1,0 +1,71 @@
+{
+  "arguments": {
+    "--episodes": "15",
+    "--obs": "O5",
+    "--reward-impl": "as_coded",
+    "--reward-source": "true_state",
+    "--sampling-minutes": "5",
+    "--sigma": "0.1",
+    "--steps": "288"
+  },
+  "command_template": "python scripts/run_grid.py --episodes 15 --obs O5 --reward-impl as_coded --reward-source true_state --sampling-minutes 5 --sigma 0.1 --steps 288 --seed {seed}",
+  "config_id": "grid_O5_sig010",
+  "experiment": "observability x measurement-noise grid",
+  "generated_by": "scripts/make_configs.py, from results/raw/*/config.json",
+  "generated_utc": "2026-12-17T12:13:07Z",
+  "n_runs": 6,
+  "note": "Inputs only. Results for these runs are in results/raw/<run_id>/ and the aggregate in results/analysis/.",
+  "runner": "scripts/run_grid.py",
+  "runs": [
+    {
+      "commit": "f7d634c",
+      "cpu": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+      "git_dirty": false,
+      "run_id": "grid_O5_sig010_seed0",
+      "seed": 0
+    },
+    {
+      "commit": "20d4a1e",
+      "cpu": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+      "git_dirty": false,
+      "run_id": "grid_O5_sig010_seed1",
+      "seed": 1
+    },
+    {
+      "commit": "05ac539",
+      "cpu": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+      "git_dirty": false,
+      "run_id": "grid_O5_sig010_seed2",
+      "seed": 2
+    },
+    {
+      "commit": "19f7ce5",
+      "cpu": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+      "git_dirty": false,
+      "run_id": "grid_O5_sig010_seed3",
+      "seed": 3
+    },
+    {
+      "commit": "0fe06d1",
+      "cpu": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+      "git_dirty": false,
+      "run_id": "grid_O5_sig010_seed4",
+      "seed": 4
+    },
+    {
+      "commit": "c4ec68b",
+      "cpu": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+      "git_dirty": false,
+      "run_id": "grid_O5_sig010_seed5",
+      "seed": 5
+    }
+  ],
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+  ]
+}

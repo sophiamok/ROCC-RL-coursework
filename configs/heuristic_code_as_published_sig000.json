@@ -1,0 +1,30 @@
+{
+  "arguments": {
+    "--hysteresis": "0",
+    "--params": "code",
+    "--reward": "as_published",
+    "--sampling-minutes": "5",
+    "--sigma": "0",
+    "--steps": "288"
+  },
+  "command_template": "python scripts/run_heuristic.py --hysteresis 0 --params code --reward as_published --sampling-minutes 5 --sigma 0 --steps 288 --seed {seed}",
+  "config_id": "heuristic_code_as_published_sig000",
+  "experiment": "bang-bang threshold controller (the policy of Fig 2D)",
+  "generated_by": "scripts/make_configs.py, from results/raw/*/config.json",
+  "generated_utc": "2026-12-17T12:13:07Z",
+  "n_runs": 1,
+  "note": "Inputs only. Results for these runs are in results/raw/<run_id>/ and the aggregate in results/analysis/.",
+  "runner": "scripts/run_heuristic.py",
+  "runs": [
+    {
+      "commit": "df10322",
+      "cpu": null,
+      "git_dirty": false,
+      "run_id": "heuristic_code_as_published_sig000_seed0",
+      "seed": 0
+    }
+  ],
+  "seeds": [
+    0
+  ]
+}
